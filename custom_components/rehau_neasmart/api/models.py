@@ -110,11 +110,18 @@ class RoomDetail:
 
     @property
     def active_setpoint(self) -> float | None:
-        """Return the setpoint slot that drives the room in its current mode.
+        """Return the setpoint in force, as the device's own room page shows it.
+
+        That is `setpoint` (the `RSH` input). The slots are the values
+        configured in the room set-up; a setpoint changed on the thermostat
+        or through the room page leaves them alone. They are used in standby,
+        where no setpoint is in force, and when `RSH` holds no number.
 
         In program modes `programActual` says which slot the program is on:
         1 means reduced, anything else normal.
         """
+        if self.mode is not RoomMode.STANDBY and self.setpoint is not None:
+            return self.setpoint
         match self.mode:
             case RoomMode.REDUCED:
                 return self.setpoint_reduced
