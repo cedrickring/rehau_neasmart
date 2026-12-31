@@ -93,19 +93,11 @@ def room_cycle(rooms: int) -> timedelta:
 
 
 def setpoint_changes(room: RoomDetail, value: float) -> dict[str, float]:
-    """Return the slot a setpoint write lands in, mirroring `active_setpoint`.
+    """Return what a setpoint write changes, mirroring `active_setpoint`.
 
     In standby the device ignores the setpoint, so nothing changes.
     """
-    match room.mode:
-        case RoomMode.STANDBY:
-            return {}
-        case RoomMode.REDUCED:
-            return {"setpoint_reduced": value}
-        case RoomMode.PROGRAM | RoomMode.PROGRAM_OVERRIDE if room.program_active == 1:
-            return {"setpoint_reduced": value}
-        case _:
-            return {"setpoint_normal": value}
+    return {} if room.mode is RoomMode.STANDBY else {"setpoint": value}
 
 
 def setpoint_for_mode(room: RoomDetail, mode: RoomMode) -> float | None:
@@ -465,7 +457,8 @@ class RehauCoordinator(DataUpdateCoordinator[RehauState]):
             ),
             lambda: self.refresh_room(zone),
             pending=("room", zone),
-            patch=lambda: self._patch_room(zone, mode=mode),
+            # Without a setpoint the target mode's stored slot is shown.
+            patch=lambda: self._patch_room(zone, mode=mode, setpoint=None),
         )
 
     async def async_set_room_light(self, zone: int, light: bool) -> None:
